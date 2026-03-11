@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyTube - Personal Video Vault</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #ff0000;
+            --dark: #0f0f0f;
+            --darker: #030303;
+            --gray: #272727;
+            --light-gray: #3f3f3f;
+            --text: #f1f1f1;
+            --text-secondary: #aaaaaa;
+        }
+
+        body {
+            font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--darker);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        /* Login Screen */
+        #login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--darker) 0%, #1a1a2e 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.5s, transform 0.5s;
+        }
+
+        #login-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(1.1);
+        }
+
+        .login-container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 3rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .logo {
+            font-size: 3rem;
+            font-weight: 900;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(45deg, #ff0000, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -2px;
+        }
+
+        .logo-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+
+        .pin-display {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 2rem 0;
+        }
+
+        .pin-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid var(--light-gray);
+            transition: all 0.3s;
+        }
+
+        .pin-dot.filled {
+            background: var(--primary);
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+        }
+
+        .pin-dot.error {
+            border-color: #ff4444;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .numpad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            max-width: 280px;
+            margin: 0 auto;
+        }
+
+        .num-btn {
+            aspect-ratio: 1;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text);
+            font-size: 1.5rem;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .num-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        .num-btn:active {
+            transform: scale(0.95);
+            background: var(--primary);
+        }
+
+        .storage-indicator {
+            margin-top: 2rem;
+            padding: 1rem;
+            background: rgba(0, 255, 0, 0.1);
+            border-radius: 10px;
+            border: 1px solid rgba(0, 255, 0, 0.2);
+        }
+
+        .storage-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--gray);
+            border-radius: 3px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+
+        .storage-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00ff88, #00cc66);
+            transition: width 1s ease;
+        }
+
+        /* Main App */
+        #main-app {
+            display: none;
+            min-height: 100vh;
+        }
+
+        #main-app.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: rgba(15, 15, 15, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--gray);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .menu-btn {
+            background: none;
+            border: none;
+            color: var(--text);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: background 0.3s;
+        }
+
+        .menu-btn:hover {
+            background: var(--gray);
+        }
+
+        .search-bar {
+            display: flex;
+            align-items: center;
+            background: var(--gray);
+            border-radius: 25px;
+            padding: 0.5rem 1rem;
+            width: 400px;
+            max-width: 100%;
+        }
+
+        .search-bar input {
+            background: none;
+            border: none;
+            color: var(--text);
+            outline: none;
+            width: 100%;
+            padding: 0.5rem;
+        }
+
+        .search-bar button {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .upload-btn {
+            background: var(--text);
+            color: var(--dark);
+            border: none;
+            padding: 0.5rem 1.5rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+
+        .upload-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 70px;
+            width: 240px;
+            height: calc(100vh - 70px);
+            background: var(--dark);
+            padding: 1rem 0;
+            overflow-y: auto;
+            border-right: 1px solid var(--gray);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            padding: 0.8rem 2rem;
+            cursor: pointer;
+            transition: background 0.2s;
+            color: var(--text);
+            text-decoration: none;
+        }
+
+        .nav-item:hover {
+            background: var(--gray);
+        }
+
+        .nav-item.active {
+            background: var(--gray);
+            font-weight: 500;
+        }
+
+        .nav-item i {
+            font-size: 1.3rem;
+            width: 24px;
+            text-align: center;
+        }
+
+        .sidebar-section {
+            margin: 1rem 0;
+            padding-top: 1rem;
+            border-top: 1px solid var(--gray);
+        }
+
+        .sidebar-title {
+            padding: 0 2rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 240px;
+            margin-top: 70px;
+            padding: 2rem;
+        }
+
+        .category-chips {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+        }
+
+        .chip {
+            background: var(--gray);
+            border: 1px solid var(--light-gray);
+            color: var(--text);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .chip:hover {
+            background: var(--light-gray);
+        }
+
+        .chip.active {
+            background: var(--text);
+            color: var(--dark);
+        }
+
+        /* Video Grid */
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .video-card {
+            cursor: pointer;
+            transition: transform 0.3s;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .video-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .thumbnail-container {
+            position: relative;
+            aspect-ratio: 16/9;
+            background: var(--gray);
+            overflow: hidden;
+        }
+
+        .thumbnail {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s;
+        }
+
+        .video-card:hover .thumbnail {
+            transform: scale(1.05);
+        }
+
+        .duration {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .video-info {
+            padding: 1rem 0;
+            display: flex;
+            gap: 1rem;
+        }
+
+        .channel-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            flex-shrink: 0;
+        }
+
+        .video-meta {
+            flex: 1;
+        }
+
+        .video-title {
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.4;
+        }
+
+        .video-stats {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Video Player Page */
+        #video-player-page {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--darker);
+            z-index: 200;
+            overflow-y: auto;
+        }
+
+        #video-player-page.active {
+            display: block;
+        }
+
+        .player-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .back-btn {
+            background: var(--gray);
+            border: none;
+            color: var(--text);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: background 0.3s;
+        }
+
+        .back-btn:hover {
+            background: var(--light-gray);
+        }
+
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+        }
+
+        #main-video {
+            width: 100%;
+            max-height: 80vh;
+            display: block;
+        }
+
+        .video-details {
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            background: var(--dark);
+            border-radius: 12px;
+        }
+
+        .video-details h1 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .video-actions {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            background: var(--gray);
+            border: none;
+            color: var(--text);
+            padding: 0.5rem 1.5rem;
+            border-radius: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+
+        .action-btn:hover {
+            background: var(--light-gray);
+        }
+
+        .action-btn.liked {
+            background: var(--primary);
+        }
+
+        .video-description {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        /* Upload Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 300;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--dark);
+            padding: 2rem;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 600px;
+            border: 1px solid var(--gray);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--text);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .upload-area {
+            border: 2px dashed var(--light-gray);
+            border-radius: 12px;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 1rem;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: rgba(255, 0, 0, 0.05);
+        }
+
+        .upload-area.dragover {
+            border-color: var(--primary);
+            background: rgba(255, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.8rem;
+            background: var(--gray);
+            border: 1px solid var(--light-gray);
+            border-radius: 8px;
+            color: var(--text);
+            outline: none;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .submit-btn:hover {
+            background: #cc0000;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .sidebar {
+                display: none;
+            }
+            .main-content {
+                margin-left: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .search-bar {
+                display: none;
+            }
+            .video-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Loading Animation */
+        .skeleton {
+            background: linear-gradient(90deg, var(--gray) 25%, var(--light-gray) 50%, var(--gray) 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--darker);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--gray);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--light-gray);
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="login-screen">
+        <div class="login-container">
+            <div class="logo">MyTube</div>
+            <div class="logo-subtitle">Personal Video Vault</div>
+            
+            <div class="pin-display" id="pin-display">
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+            </div>
+
+            <div class="numpad">
+                <button class="num-btn" onclick="enterDigit(1)">1</button>
+                <button class="num-btn" onclick="enterDigit(2)">2</button>
+                <button class="num-btn" onclick="enterDigit(3)">3</button>
+                <button class="num-btn" onclick="enterDigit(4)">4</button>
+                <button class="num-btn" onclick="enterDigit(5)">5</button>
+                <button class="num-btn" onclick="enterDigit(6)">6</button>
+                <button class="num-btn" onclick="enterDigit(7)">7</button>
+                <button class="num-btn" onclick="enterDigit(8)">8</button>
+                <button class="num-btn" onclick="enterDigit(9)">9</button>
+                <button class="num-btn" onclick="clearPin()">⌫</button>
+                <button class="num-btn" onclick="enterDigit(0)">0</button>
+                <button class="num-btn" onclick="clearPin()">C</button>
+            </div>
+
+            <div class="storage-indicator">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <span>Storage Available</span>
+                    <span id="storage-text">100 GB</span>
+                </div>
+                <div class="storage-bar">
+                    <div class="storage-fill" id="storage-fill"></div>
+                </div>
+                <div style="margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-secondary);">
+                    Local Storage Capacity: 100GB+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="main-app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <button class="menu-btn">☰</button>
+                <div class="logo" style="font-size: 1.5rem; margin: 0;">MyTube</div>
+                <div class="search-bar">
+                    <input type="text" placeholder="Search videos..." id="search-input">
+                    <button onclick="searchVideos()">🔍</button>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="upload-btn" onclick="openUploadModal()">
+                    <span>+</span>
+                    <span>Upload</span>
+                </button>
+                <div class="user-avatar">U</div>
+            </div>
+        </header>
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <nav>
+                <a href="#" class="nav-item active" onclick="filterCategory('all')">
+                    <span>🏠</span>
+                    <span>Home</span>
+                </a>
+                <a href="#" class="nav-item" onclick="filterCategory('trending')">
+                    <span>🔥</span>
+                    <span>Trending</span>
+                </a>
+                <a href="#" class="nav-item" onclick="filterCategory('subscriptions')">
+                    <span>📺</span>
+                    <span>Subscriptions</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-section">
+                <div class="sidebar-title">Library</div>
+                <a href="#" class="nav-item" onclick="filterCategory('history')">
+                    <span>🕐</span>
+                    <span>History</span>
+                </a>
+                <a href="#" class="nav-item" onclick="filterCategory('liked')">
+                    <span>👍</span>
+                    <span>Liked Videos</span>
+                </a>
+                <a href="#" class="nav-item" onclick="filterCategory('watch-later')">
+                    <span>⏱️</span>
+                    <span>Watch Later</span>
+                </a>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">Storage</div>
+                <div class="nav-item" style="cursor: default;">
+                    <span>💾</span>
+                    <span id="sidebar-storage">0 GB used</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="category-chips">
+                <button class="chip active" onclick="filterVideos('all')">All</button>
+                <button class="chip" onclick="filterVideos('music')">Music</button>
+                <button class="chip" onclick="filterVideos('gaming')">Gaming</button>
+                <button class="chip" onclick="filterVideos('movies')">Movies</button>
+                <button class="chip" onclick="filterVideos('education')">Education</button>
+                <button class="chip" onclick="filterVideos('vlogs')">Vlogs</button>
+                <button class="chip" onclick="filterVideos('tech')">Technology</button>
+            </div>
+
+            <div class="video-grid" id="video-grid">
+                <!-- Videos will be loaded here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Video Player Page -->
+    <div id="video-player-page">
+        <div class="player-container">
+            <button class="back-btn" onclick="closeVideoPlayer()">
+                ← Back to Browse
+            </button>
+            
+            <div class="video-wrapper">
+                <video id="main-video" controls>
+                    <source src="" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+            </div>
+
+            <div class="video-details">
+                <h1 id="player-title">Video Title</h1>
+                <div class="video-actions">
+                    <button class="action-btn" onclick="toggleLike()">
+                        <span id="like-icon">👍</span>
+                        <span id="like-count">1.2K</span>
+                    </button>
+                    <button class="action-btn">
+                        <span>👎</span>
+                        <span>Dislike</span>
+                    </button>
+                    <button class="action-btn">
+                        <span>↗️</span>
+                        <span>Share</span>
+                    </button>
+                    <button class="action-btn">
+                        <span>💾</span>
+                        <span>Save</span>
+                    </button>
+                </div>
+                <div class="video-description" id="player-description">
+                    Video description will appear here...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div class="modal" id="upload-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Upload Video</h2>
+                <button class="close-modal" onclick="closeUploadModal()">×</button>
+            </div>
+            
+            <div class="upload-area" id="upload-area" onclick="document.getElementById('file-input').click()">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">📁</div>
+                <p>Drag and drop video files here</p>
+                <p style="color: var(--text-secondary); margin-top: 0.5rem;">or click to browse</p>
+                <input type="file" id="file-input" accept="video/*" style="display: none;" onchange="handleFileSelect(event)">
+            </div>
+
+            <div class="form-group">
+                <label>Title</label>
+                <input type="text" id="upload-title" placeholder="Enter video title">
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="upload-desc" placeholder="Enter video description"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Category</label>
+                <input type="text" id="upload-category" placeholder="e.g., Music, Gaming, Education">
+            </div>
+
+            <button class="submit-btn" onclick="uploadVideo()">Upload Video</button>
+        </div>
+    </div>
+
+    <script>
+        // PIN System
+        let pin = '';
+        const correctPin = '7654';
+        let currentVideo = null;
+
+        function enterDigit(digit) {
+            if (pin.length < 4) {
+                pin += digit;
+                updatePinDisplay();
+                
+                if (pin.length === 4) {
+                    setTimeout(checkPin, 300);
+                }
+            }
+        }
+
+        function clearPin() {
+            pin = '';
+            updatePinDisplay();
+            document.querySelectorAll('.pin-dot').forEach(dot => {
+                dot.classList.remove('error');
+            });
+        }
+
+        function updatePinDisplay() {
+            const dots = document.querySelectorAll('.pin-dot');
+            dots.forEach((dot, index) => {
+                if (index < pin.length) {
+                    dot.classList.add('filled');
+                } else {
+                    dot.classList.remove('filled');
+                }
+            });
+        }
+
+        function checkPin() {
+            if (pin === correctPin) {
+                unlockApp();
+            } else {
+                document.querySelectorAll('.pin-dot').forEach(dot => {
+                    dot.classList.add('error');
+                });
+                setTimeout(() => {
+                    clearPin();
+                }, 500);
+            }
+        }
+
+        function unlockApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            setTimeout(() => {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('main-app').classList.add('active');
+                loadVideos();
+                updateStorageDisplay();
+            }, 500);
+        }
+
+        // Storage Management (Simulating 100GB)
+        const MAX_STORAGE = 100 * 1024 * 1024 * 1024; // 100GB in bytes
+        let usedStorage = 0;
+
+        function updateStorageDisplay() {
+            const usedGB = (usedStorage / (1024 * 1024 * 1024)).toFixed(2);
+            const percent = (usedStorage / MAX_STORAGE) * 100;
+            
+            document.getElementById('storage-text').textContent = `${(100 - usedGB).toFixed(2)} GB free`;
+            document.getElementById('storage-fill').style.width = `${percent}%`;
+            document.getElementById('sidebar-storage').textContent = `${usedGB} GB used`;
+        }
+
+        // Video Database
+        let videos = JSON.parse(localStorage.getItem('mytube_videos')) || [
+            {
+                id: 1,
+                title: "Sample Video 1",
+                description: "This is a sample video to demonstrate the player functionality.",
+                thumbnail: "https://picsum.photos/400/225?random=1",
+                videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+                duration: "9:56",
+                views: "1.2M",
+                date: "2 days ago",
+                category: "movies",
+                size: 150000000
+            },
+            {
+                id: 2,
+                title: "Sample Video 2",
+                description: "Another sample video for testing purposes.",
+                thumbnail: "https://picsum.photos/400/225?random=2",
+                videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+                duration: "10:53",
+                views: "856K",
+                date: "5 days ago",
+                category: "gaming",
+                size: 200000000
+            },
+            {
+                id: 3,
+                title: "Sample Video 3",
+                description: "Educational content sample.",
+                thumbnail: "https://picsum.photos/400/225?random=3",
+                videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+                duration: "0:15",
+                views: "2.1M",
+                date: "1 week ago",
+                category: "education",
+                size: 50000000
+            }
+        ];
+
+        function loadVideos(filter = 'all') {
+            const grid = document.getElementById('video-grid');
+            grid.innerHTML = '';
+            
+            let filteredVideos = videos;
+            if (filter !== 'all') {
+                filteredVideos = videos.filter(v => v.category === filter);
+            }
+
+            filteredVideos.forEach(video => {
+                const card = createVideoCard(video);
+                grid.appendChild(card);
+            });
+
+            // Calculate used storage
+            usedStorage = videos.reduce((acc, v) => acc + (v.size || 0), 0);
+            updateStorageDisplay();
+        }
+
+        function createVideoCard(video) {
+            const card = document.createElement('div');
+            card.className = 'video-card';
+            card.onclick = () => openVideoPlayer(video);
+            
+            card.innerHTML = `
+                <div class="thumbnail-container">
+                    <img src="${video.thumbnail}" class="thumbnail" alt="${video.title}">
+                    <span class="duration">${video.duration}</span>
+                </div>
+                <div class="video-info">
+                    <div class="channel-avatar"></div>
+                    <div class="video-meta">
+                        <div class="video-title">${video.title}</div>
+                        <div class="video-stats">${video.views} views • ${video.date}</div>
+                    </div>
+                </div>
+            `;
+            
+            return card;
+        }
+
+        function openVideoPlayer(video) {
+            currentVideo = video;
+            document.getElementById('main-app').style.display = 'none';
+            document.getElementById('video-player-page').classList.add('active');
+            
+            const videoElement = document.getElementById('main-video');
+            videoElement.src = video.videoUrl;
+            videoElement.play();
+            
+            document.getElementById('player-title').textContent = video.title;
+            document.getElementById('player-description').textContent = video.description;
+        }
+
+        function closeVideoPlayer() {
+            const videoElement = document.getElementById('main-video');
+            videoElement.pause();
+            videoElement.src = '';
+            
+            document.getElementById('video-player-page').classList.remove('active');
+            document.getElementById('main-app').style.display = 'block';
+        }
+
+        function filterVideos(category) {
+            // Update active chip
+            document.querySelectorAll('.chip').forEach(chip => {
+                chip.classList.remove('active');
+                if (chip.textContent.toLowerCase() === category || 
+                    (category === 'all' && chip.textContent === 'All')) {
+                    chip.classList.add('active');
+                }
+            });
+            
+            loadVideos(category);
+        }
+
+        function filterCategory(category) {
+            // Sidebar navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.closest('.nav-item').classList.add('active');
+            
+            if (category === 'liked') {
+                alert('Liked videos filter applied');
+            }
+        }
+
+        function searchVideos() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            const grid = document.getElementById('video-grid');
+            grid.innerHTML = '';
+            
+            const filtered = videos.filter(v => 
+                v.title.toLowerCase().includes(query) || 
+                v.description.toLowerCase().includes(query)
+            );
+            
+            filtered.forEach(video => {
+                grid.appendChild(createVideoCard(video));
+            });
+        }
+
+        // Upload System
+        let selectedFile = null;
+
+        function openUploadModal() {
+            document.getElementById('upload-modal').classList.add('active');
+        }
+
+        function closeUploadModal() {
+            document.getElementById('upload-modal').classList.remove('active');
+            selectedFile = null;
+        }
+
+        function handleFileSelect(event) {
+            selectedFile = event.target.files[0];
+            if (selectedFile) {
+                document.getElementById('upload-title').value = selectedFile.name.replace(/\.[^/.]+$/, "");
+            }
+        }
+
+        // Drag and drop
+        const uploadArea = document.getElementById('upload-area');
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            selectedFile = e.dataTransfer.files[0];
+            if (selectedFile && selectedFile.type.startsWith('video/')) {
+                document.getElementById('upload-title').value = selectedFile.name.replace(/\.[^/.]+$/, "");
+            }
+        });
+
+        function uploadVideo() {
+            if (!selectedFile) {
+                alert('Please select a video file');
+                return;
+            }
+
+            const title = document.getElementById('upload-title').value;
+            const description = document.getElementById('upload-desc').value;
+            const category = document.getElementById('upload-category').value.toLowerCase();
+
+            if (!title) {
+                alert('Please enter a title');
+                return;
+            }
+
+            // Check storage
+            if (usedStorage + selectedFile.size > MAX_STORAGE) {
+                alert('Not enough storage space!');
+                return;
+            }
+
+            // Create video object
+            const newVideo = {
+                id: Date.now(),
+                title: title,
+                description: description || 'No description',
+                thumbnail: URL.createObjectURL(selectedFile),
+                videoUrl: URL.createObjectURL(selectedFile),
+                duration: "0:00",
+                views: "0",
+                date: "Just now",
+                category: category || 'all',
+                size: selectedFile.size
+            };
+
+            videos.unshift(newVideo);
+            localStorage.setItem('mytube_videos', JSON.stringify(videos));
+            
+            usedStorage += selectedFile.size;
+            updateStorageDisplay();
+            loadVideos();
+            closeUploadModal();
+            
+            alert('Video uploaded successfully!');
+        }
+
+        function toggleLike() {
+            const btn = event.target.closest('.action-btn');
+            btn.classList.toggle('liked');
+        }
+
+        // Keyboard support for PIN
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('login-screen').style.display !== 'none') {
+                if (e.key >= '0' && e.key <= '9') {
+                    enterDigit(parseInt(e.key));
+                } else if (e.key === 'Backspace') {
+                    pin = pin.slice(0, -1);
+                    updatePinDisplay();
+                } else if (e.key === 'Escape') {
+                    clearPin();
+                }
+            } else if (e.key === 'Escape' && document.getElementById('video-player-page').classList.contains('active')) {
+                closeVideoPlayer();
+            }
+        });
+
+        // Initialize
+        window.onload = () => {
+            // Animate storage bar on load
+            setTimeout(() => {
+                document.getElementById('storage-fill').style.width = '0%';
+            }, 100);
+        };
+    </script>
+</body>
+</html>
